@@ -5,49 +5,220 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Encuentra puntos de acceso Wi-Fi públicos registrados en OpenStreetMap.">
+  <meta name="description" content="Encuentra puntos Wi-Fi públicos registrados en todo el mundo.">
   <title>WORLD FREE INTERNET</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
   <style>
-    :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--muted:#9aabc2;--text:#f4f7fb;--accent:#49d6a2;--line:#26354b}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-    header{padding:22px 18px 16px;background:linear-gradient(135deg,#14243b,#0b1220);border-bottom:1px solid var(--line)}
-    .brand{font-weight:850;letter-spacing:.06em;font-size:19px}
-    .brand span{color:var(--accent)}
-    .sub{color:var(--muted);font-size:13px;margin-top:5px}
-    main{max-width:900px;margin:auto;padding:14px}
-    .notice{background:#17283a;border:1px solid #2a4659;border-radius:13px;padding:12px;color:#c7d9e8;font-size:13px;line-height:1.45;margin-bottom:12px}
-    .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
-    button{border:0;border-radius:11px;padding:12px 13px;background:var(--accent);color:#082319;font-weight:750;font-size:14px}
-    button.secondary{background:#24344b;color:var(--text);border:1px solid #344760}
-    button:disabled{opacity:.55}
-    #status{font-size:13px;color:var(--muted);min-height:20px;margin:7px 2px}
-    #map{height:43vh;min-height:280px;border-radius:15px;border:1px solid var(--line);overflow:hidden;background:#172236}
-    .section-title{font-size:16px;font-weight:750;margin:18px 2px 9px}
-    #results{display:grid;gap:9px}
-    .item{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}
-    .item h3{font-size:15px;margin:0 0 5px}
-    .meta{color:var(--muted);font-size:12px;line-height:1.5}
-    .item a{color:var(--accent);text-decoration:none;font-size:13px;display:inline-block;margin-top:9px}
-    .tag{display:inline-block;background:#1e3b38;color:#9af0ce;border-radius:20px;padding:3px 8px;font-size:11px;margin-top:7px}
-    .tag.warning{background:#40351f;color:#f4d58a}
-    footer{color:var(--muted);font-size:11px;line-height:1.5;padding:18px 3px 30px}
-    .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#142238;color:#f4f7fb}
-    @media(min-width:700px){#map{height:480px}.toolbar{grid-template-columns:1fr 1fr 1fr}}
+    :root {
+      color-scheme: dark;
+      --bg:#0b1220;
+      --panel:#111c2e;
+      --muted:#9aabc2;
+      --text:#f4f7fb;
+      --accent:#49d6a2;
+      --line:#26354b;
+    }
+
+    * { box-sizing:border-box; }
+
+    body {
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font:15px system-ui,-apple-system,Segoe UI,sans-serif;
+    }
+
+    header {
+      padding:22px 18px 16px;
+      background:linear-gradient(135deg,#14243b,#0b1220);
+      border-bottom:1px solid var(--line);
+    }
+
+    .brand {
+      font-weight:850;
+      letter-spacing:.06em;
+      font-size:19px;
+    }
+
+    .brand span { color:var(--accent); }
+
+    .sub {
+      color:var(--muted);
+      font-size:13px;
+      margin-top:5px;
+    }
+
+    main {
+      max-width:900px;
+      margin:auto;
+      padding:14px;
+    }
+
+    .notice {
+      background:#17283a;
+      border:1px solid #2a4659;
+      border-radius:13px;
+      padding:12px;
+      color:#c7d9e8;
+      font-size:13px;
+      line-height:1.45;
+      margin-bottom:12px;
+    }
+
+    .toolbar {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:9px;
+      margin-bottom:10px;
+    }
+
+    button {
+      border:0;
+      border-radius:11px;
+      padding:12px 13px;
+      background:var(--accent);
+      color:#082319;
+      font-weight:750;
+      font-size:14px;
+      cursor:pointer;
+    }
+
+    button.secondary {
+      background:#24344b;
+      color:var(--text);
+      border:1px solid #344760;
+    }
+
+    button:disabled {
+      opacity:.55;
+      cursor:wait;
+    }
+
+    .filter {
+      display:flex;
+      align-items:center;
+      gap:9px;
+      background:#17283a;
+      border:1px solid var(--line);
+      padding:11px;
+      border-radius:11px;
+      font-size:13px;
+      grid-column:1 / -1;
+    }
+
+    .filter input {
+      width:18px;
+      height:18px;
+      accent-color:var(--accent);
+    }
+
+    #status {
+      font-size:13px;
+      color:var(--muted);
+      min-height:20px;
+      margin:7px 2px;
+      line-height:1.5;
+    }
+
+    #map {
+      height:43vh;
+      min-height:280px;
+      border-radius:15px;
+      border:1px solid var(--line);
+      overflow:hidden;
+      background:#172236;
+    }
+
+    .section-title {
+      font-size:16px;
+      font-weight:750;
+      margin:18px 2px 9px;
+    }
+
+    #counter {
+      color:var(--muted);
+      font-size:12px;
+      margin:0 2px 10px;
+    }
+
+    #results {
+      display:grid;
+      gap:9px;
+    }
+
+    .item {
+      background:var(--panel);
+      border:1px solid var(--line);
+      border-radius:13px;
+      padding:13px;
+    }
+
+    .item h3 {
+      font-size:15px;
+      margin:0 0 5px;
+    }
+
+    .meta {
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.5;
+    }
+
+    .item a {
+      color:var(--accent);
+      text-decoration:none;
+      font-size:13px;
+      display:inline-block;
+      margin-top:9px;
+    }
+
+    .tag {
+      display:inline-block;
+      background:#1e3b38;
+      color:#9af0ce;
+      border-radius:20px;
+      padding:3px 8px;
+      font-size:11px;
+      margin-top:7px;
+    }
+
+    .tag.warning {
+      background:#40351f;
+      color:#f4d58a;
+    }
+
+    footer {
+      color:var(--muted);
+      font-size:11px;
+      line-height:1.5;
+      padding:18px 3px 30px;
+    }
+
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background:#142238;
+      color:#f4f7fb;
+    }
+
+    @media(min-width:700px) {
+      #map { height:480px; }
+      .toolbar { grid-template-columns:1fr 1fr; }
+    }
   </style>
 </head>
 
 <body>
+
 <header>
   <div class="brand">WORLD <span>FREE</span> INTERNET</div>
-  <div class="sub">Buscador de puntos de acceso públicos · Primera versión</div>
+  <div class="sub">Buscador de puntos de acceso públicos · Versión 2</div>
 </header>
 
 <main>
+
   <div class="notice">
     <strong>Importante:</strong> esta aplicación localiza lugares que tienen Wi-Fi registrado en OpenStreetMap. No genera Internet ni garantiza que una red siga funcionando o sea gratuita. Confirma las condiciones en el establecimiento y nunca intentes entrar a redes privadas.
   </div>
@@ -55,20 +226,35 @@
   <div class="toolbar">
     <button id="locate">Usar mi ubicación</button>
     <button id="search" class="secondary">Buscar Wi-Fi cerca</button>
+
+    <label class="filter">
+      <input type="checkbox" id="onlyFree">
+      <span>Mostrar solamente Wi-Fi registrado como gratuito</span>
+    </label>
   </div>
 
-  <div id="status">Pulsa “Usar mi ubicación” para comenzar. También puedes mover el mapa y buscar en esa zona.</div>
+  <div id="status">
+    Pulsa “Usar mi ubicación” para comenzar. También puedes mover el mapa y buscar en esa zona.
+  </div>
 
   <div id="map" role="application" aria-label="Mapa de puntos Wi-Fi públicos"></div>
 
   <div class="section-title">Puntos encontrados</div>
+  <div id="counter">0 puntos</div>
+
   <div id="results">
-    <div class="item meta">Todavía no hay resultados. La disponibilidad depende de los datos registrados en OpenStreetMap.</div>
+    <div class="item meta">
+      Todavía no hay resultados. La disponibilidad depende de los datos registrados en OpenStreetMap.
+    </div>
   </div>
 
   <footer>
-    Datos de lugares: OpenStreetMap contributors / Overpass API. Mapa: © OpenStreetMap contributors. La cobertura es incompleta y puede contener datos antiguos. WORLD FREE INTERNET no almacena contraseñas ni se conecta automáticamente a redes.
+    Datos de lugares: OpenStreetMap contributors / Overpass API.
+    Mapa: © OpenStreetMap contributors.
+    La cobertura es incompleta y puede contener datos antiguos.
+    WORLD FREE INTERNET no almacena contraseñas ni se conecta automáticamente a redes.
   </footer>
+
 </main>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -77,14 +263,16 @@
 (() => {
   const status = document.getElementById('status');
   const results = document.getElementById('results');
+  const counter = document.getElementById('counter');
   const locateBtn = document.getElementById('locate');
   const searchBtn = document.getElementById('search');
+  const onlyFree = document.getElementById('onlyFree');
 
   const map = L.map('map').setView([20.640, -103.312], 12);
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors'
+    maxZoom:19,
+    attribution:'&copy; OpenStreetMap contributors'
   }).addTo(map);
 
   const markers = L.layerGroup().addTo(map);
@@ -98,6 +286,7 @@
   let lastSearch = 0;
   let isSearching = false;
   let cooldownUntil = 0;
+  let currentPlaces = [];
 
   function setStatus(message) {
     status.textContent = message;
@@ -122,34 +311,97 @@
   }
 
   function getAccess(tags) {
-    const value = String(tags.internet_access || tags.wifi || '').toLowerCase();
+    const value = String(
+      tags.internet_access || tags.wifi || ''
+    ).toLowerCase();
 
     if (value === 'free') {
       return {
-        label: 'Registrado como gratuito; confirma en el lugar',
-        free: true
+        label:'Registrado como gratuito; confirma en el lugar',
+        free:true
       };
     }
 
     if (value === 'customers') {
       return {
-        label: 'Solo clientes; costo no confirmado',
-        free: false
+        label:'Solo clientes; costo no confirmado',
+        free:false
       };
     }
 
     if (value === 'yes' || value === 'wlan') {
       return {
-        label: 'Wi-Fi registrado; costo no confirmado',
-        free: false
+        label:'Wi-Fi registrado; costo no confirmado',
+        free:false
       };
     }
 
     return {
-      label: 'Acceso Wi-Fi indicado; condiciones no confirmadas',
-      free: false
+      label:'Acceso Wi-Fi indicado; condiciones no confirmadas',
+      free:false
     };
   }
+
+  function renderPlaces() {
+    markers.clearLayers();
+    results.innerHTML = '';
+
+    const visiblePlaces = currentPlaces.filter(place => {
+      return !onlyFree.checked || getAccess(place.tags).free;
+    });
+
+    counter.textContent =
+      `${visiblePlaces.length} de ${currentPlaces.length} puntos mostrados`;
+
+    if (!visiblePlaces.length) {
+      results.innerHTML = onlyFree.checked
+        ? '<div class="item">No encontramos puntos registrados explícitamente como gratuitos en esta zona. Puedes desactivar el filtro para ver todos los puntos Wi-Fi.</div>'
+        : '<div class="item">No se encontraron puntos en esta zona. Prueba moviendo o acercando el mapa.</div>';
+
+      return;
+    }
+
+    visiblePlaces.forEach(place => {
+      const name = getName(place.tags);
+      const type = getType(place.tags);
+      const access = getAccess(place.tags);
+
+      const marker = L.marker([place.lat, place.lon]);
+
+      marker.bindPopup(
+        `<strong>${escapeHTML(name)}</strong><br>
+        ${escapeHTML(type)}<br>
+        ${escapeHTML(access.label)}`
+      );
+
+      marker.addTo(markers);
+
+      const card = document.createElement('article');
+      card.className = 'item';
+
+      const tagClass = access.free ? 'tag' : 'tag warning';
+
+      card.innerHTML = `
+        <h3>${escapeHTML(name)}</h3>
+        <div class="meta">
+          ${escapeHTML(type)}<br>
+          ${escapeHTML(access.label)}<br>
+          ${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}
+        </div>
+        <span class="${tagClass}">
+          ${access.free ? 'Registrado como gratuito' : 'Costo no confirmado'}
+        </span><br>
+        <a target="_blank" rel="noopener"
+           href="https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=18/${place.lat}/${place.lon}">
+          Ver en OpenStreetMap ↗
+        </a>
+      `;
+
+      results.appendChild(card);
+    });
+  }
+
+  onlyFree.addEventListener('change', renderPlaces);
 
   async function requestServer(url, query) {
     const controller = new AbortController();
@@ -157,12 +409,12 @@
 
     try {
       const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+        method:'POST',
+        headers:{
+          'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'
         },
-        body: 'data=' + encodeURIComponent(query),
-        signal: controller.signal
+        body:'data=' + encodeURIComponent(query),
+        signal:controller.signal
       });
 
       if (!response.ok) {
@@ -185,18 +437,22 @@
     if (isSearching) return;
 
     const bounds = map.getBounds();
+
     const south = bounds.getSouth();
     const west = bounds.getWest();
     const north = bounds.getNorth();
     const east = bounds.getEast();
 
-    if (Math.abs(north - south) > 1.2 || Math.abs(east - west) > 1.2) {
+    if (
+      Math.abs(north - south) > 1.2 ||
+      Math.abs(east - west) > 1.2
+    ) {
       setStatus('Acerca el mapa para buscar en un área más pequeña.');
       return;
     }
 
     if (Date.now() < cooldownUntil) {
-      setStatus('El servicio pidió una pausa. Espera unos segundos antes de buscar otra vez.');
+      setStatus('El servicio pidió una pausa. Espera antes de buscar otra vez.');
       return;
     }
 
@@ -210,8 +466,9 @@
     searchBtn.disabled = true;
 
     setStatus('Buscando puntos Wi-Fi…');
-    markers.clearLayers();
-    results.innerHTML = '';
+
+    currentPlaces = [];
+    renderPlaces();
 
     const bbox = `${south},${west},${north},${east}`;
 
@@ -232,7 +489,7 @@
       for (const server of servers) {
         const host = new URL(server).hostname;
 
-        setStatus('Consultando servidor de mapas: ' + host);
+        setStatus('Consultando servidor: ' + host);
 
         try {
           data = await requestServer(server, query);
@@ -261,15 +518,15 @@
 
       const seen = new Set();
 
-      const places = (data.elements || []).map(el => {
-        const lat = el.lat ?? el.center?.lat;
-        const lon = el.lon ?? el.center?.lon;
+      currentPlaces = (data.elements || []).map(element => {
+        const lat = element.lat ?? element.center?.lat;
+        const lon = element.lon ?? element.center?.lon;
 
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
           return null;
         }
 
-        const tags = el.tags || {};
+        const tags = element.tags || {};
         const key = `${lat.toFixed(5)},${lon.toFixed(5)}`;
 
         if (seen.has(key)) return null;
@@ -278,49 +535,10 @@
         return { lat, lon, tags };
       }).filter(Boolean);
 
-      if (!places.length) {
-        results.innerHTML =
-          '<div class="item">No se encontraron puntos registrados en esta zona. Esto no significa que no existan redes gratuitas; quizá aún no estén registradas.</div>';
-
-        setStatus('Búsqueda terminada: 0 puntos registrados. Servidor: ' + successfulServer);
-        return;
-      }
-
-      places.forEach(p => {
-        const name = getName(p.tags);
-        const type = getType(p.tags);
-        const access = getAccess(p.tags);
-
-        const marker = L.marker([p.lat, p.lon]).bindPopup(
-          `<strong>${escapeHTML(name)}</strong><br>${escapeHTML(type)}<br>${escapeHTML(access.label)}`
-        );
-
-        marker.addTo(markers);
-
-        const card = document.createElement('article');
-        card.className = 'item';
-
-        const tagClass = access.free ? 'tag' : 'tag warning';
-
-        card.innerHTML = `
-          <h3>${escapeHTML(name)}</h3>
-          <div class="meta">
-            ${escapeHTML(type)}<br>
-            ${escapeHTML(access.label)}<br>
-            ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}
-          </div>
-          <span class="${tagClass}">Registro comunitario</span><br>
-          <a target="_blank" rel="noopener"
-             href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}">
-             Ver en OpenStreetMap ↗
-          </a>
-        `;
-
-        results.appendChild(card);
-      });
+      renderPlaces();
 
       setStatus(
-        `Búsqueda terminada: ${places.length} punto(s). Servidor: ${successfulServer}. Verifica las condiciones del Wi-Fi.`
+        `Búsqueda terminada: ${currentPlaces.length} punto(s) encontrados. Servidor: ${successfulServer}.`
       );
 
     } catch (error) {
@@ -345,33 +563,35 @@
     setStatus('Solicitando permiso de ubicación…');
 
     navigator.geolocation.getCurrentPosition(
-      pos => {
+      position => {
         map.setView(
-          [pos.coords.latitude, pos.coords.longitude],
+          [position.coords.latitude, position.coords.longitude],
           15
         );
 
         locateBtn.disabled = false;
         setStatus('Ubicación centrada. Buscando puntos Wi-Fi cercanos…');
+
         searchArea();
       },
-      err => {
+      error => {
         locateBtn.disabled = false;
-        setStatus('No se pudo obtener ubicación: ' + err.message + '. Puedes mover el mapa manualmente.');
+
+        setStatus(
+          'No se pudo obtener ubicación: ' +
+          error.message +
+          '. Puedes mover el mapa manualmente.'
+        );
       },
       {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 60000
+        enableHighAccuracy:true,
+        timeout:15000,
+        maximumAge:60000
       }
     );
   });
 
   searchBtn.addEventListener('click', searchArea);
-
-  map.on('moveend', () => {
-    // El usuario decide cuándo consultar para evitar peticiones repetidas.
-  });
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
@@ -380,5 +600,6 @@
   }
 })();
 </script>
+
 </body>
 </html>
