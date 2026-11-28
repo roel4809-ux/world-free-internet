@@ -1,379 +1,54 @@
 
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101827">
-<meta name="description" content="Encuentra puntos Wi-Fi públicos registrados en todo el mundo.">
-<title>WORLD FREE INTERNET</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+const CACHE = 'wfi-shell-v4';
 
-<style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--muted:#9aabc2;--text:#f4f7fb;--accent:#49d6a2;--line:#26354b}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:22px 18px 16px;background:linear-gradient(135deg,#14243b,#0b1220);border-bottom:1px solid var(--line)}
-.brand{font-weight:850;letter-spacing:.06em;font-size:19px}
-.brand span{color:var(--accent)}
-.sub{color:var(--muted);font-size:13px;margin-top:5px}
-main{max-width:900px;margin:auto;padding:14px}
-.notice{background:#17283a;border:1px solid #2a4659;border-radius:13px;padding:12px;color:#c7d9e8;font-size:13px;line-height:1.45;margin-bottom:12px}
-.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
-button{border:0;border-radius:11px;padding:12px 13px;background:var(--accent);color:#082319;font-weight:750;font-size:14px;cursor:pointer}
-button.secondary{background:#24344b;color:var(--text);border:1px solid #344760}
-button:disabled{opacity:.55}
-.filter{display:flex;align-items:center;gap:9px;background:#17283a;border:1px solid var(--line);padding:11px;border-radius:11px;font-size:13px;grid-column:1/-1}
-.filter select{width:100%;background:#24344b;color:white;border:1px solid #344760;border-radius:8px;padding:10px;font-size:14px}
-#status{font-size:13px;color:var(--muted);min-height:20px;margin:7px 2px;line-height:1.5}
-#map{height:43vh;min-height:280px;border-radius:15px;border:1px solid var(--line);overflow:hidden;background:#172236}
-.section-title{font-size:16px;font-weight:750;margin:18px 2px 9px}
-#counter{color:var(--muted);font-size:12px;margin:0 2px 10px}
-#results{display:grid;gap:9px}
-.item{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}
-.item h3{font-size:15px;margin:0 0 5px}
-.meta{color:var(--muted);font-size:12px;line-height:1.5}
-.item a{color:var(--accent);text-decoration:none;font-size:13px;display:inline-block;margin-top:9px}
-.tag{display:inline-block;border-radius:20px;padding:3px 8px;font-size:11px;margin-top:7px}
-.free{background:#1e3b38;color:#9af0ce}
-.unknown{background:#40351f;color:#f4d58a}
-.customers{background:#392d46;color:#dfc2ff}
-footer{color:var(--muted);font-size:11px;line-height:1.5;padding:18px 3px 30px}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#142238;color:#f4f7fb}
-@media(min-width:700px){#map{height:480px}}
-</style>
-</head>
-
-<body>
-<header>
-<div class="brand">WORLD <span>FREE</span> INTERNET</div>
-<div class="sub">Buscador de puntos de acceso públicos · Versión 3</div>
-</header>
-
-<main>
-<div class="notice">
-<strong>Importante:</strong> los datos proceden de OpenStreetMap. La categoría gratuita significa que el lugar está registrado como gratuito, pero no garantiza que siga funcionando. La categoría sin confirmar no significa que sea de pago.
-</div>
-
-<div class="toolbar">
-<button id="locate">Usar mi ubicación</button>
-<button id="search" class="secondary">Buscar Wi-Fi cerca</button>
-
-<label class="filter">
-<span>Filtrar puntos Wi-Fi:</span>
-<select id="filter">
-<option value="all">Mostrar todos</option>
-<option value="free">Registrados como gratuitos</option>
-<option value="unknown">Costo sin confirmar</option>
-<option value="customers">Solo clientes</option>
-</select>
-</label>
-</div>
-
-<div id="status">Pulsa “Usar mi ubicación” para comenzar.</div>
-<div id="map" role="application" aria-label="Mapa de puntos Wi-Fi públicos"></div>
-
-<div class="section-title">Puntos encontrados</div>
-<div id="counter">0 puntos</div>
-<div id="results">
-<div class="item meta">Todavía no hay resultados.</div>
-</div>
-
-<footer>
-Datos: OpenStreetMap contributors / Overpass API. Mapa: © OpenStreetMap contributors. La cobertura es incompleta y puede contener datos antiguos. WORLD FREE INTERNET no almacena contraseñas ni se conecta automáticamente a redes.
-</footer>
-</main>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-(() => {
-const status=document.getElementById('status');
-const results=document.getElementById('results');
-const counter=document.getElementById('counter');
-const locateBtn=document.getElementById('locate');
-const searchBtn=document.getElementById('search');
-const filter=document.getElementById('filter');
-
-const map=L.map('map').setView([20.640,-103.312],12);
-
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-maxZoom:19,
-attribution:'&copy; OpenStreetMap contributors'
-}).addTo(map);
-
-const markers=L.layerGroup().addTo(map);
-
-const servers=[
-'https://overpass.private.coffee/api/interpreter',
-'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-'https://overpass-api.de/api/interpreter'
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg'
 ];
 
-let lastSearch=0;
-let isSearching=false;
-let cooldownUntil=0;
-let currentPlaces=[];
-
-function setStatus(message){
-status.textContent=message;
-}
-
-function escapeHTML(value){
-return String(value||'').replace(/[&<>"']/g,c=>({
-'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-}[c]));
-}
-
-function getName(tags){
-return tags.name||tags.operator||tags.brand||'Punto Wi-Fi sin nombre';
-}
-
-function getType(tags){
-return tags.amenity||tags.shop||tags.tourism||tags.leisure||'Punto de acceso';
-}
-
-function getCategory(tags){
-const value=String(tags.internet_access||tags.wifi||'').toLowerCase();
-
-if(value==='free'){
-return{
-type:'free',
-label:'Registrado como gratuito',
-description:'OpenStreetMap indica acceso gratuito.'
-};
-}
-
-if(value==='customers'){
-return{
-type:'customers',
-label:'Solo clientes',
-description:'El acceso está registrado para clientes.'
-};
-}
-
-return{
-type:'unknown',
-label:'Costo sin confirmar',
-description:'Hay Wi-Fi registrado, pero no conocemos sus condiciones.'
-};
-}
-
-function renderPlaces(){
-markers.clearLayers();
-results.innerHTML='';
-
-const selected=filter.value;
-
-const visible=currentPlaces.filter(place=>{
-const category=getCategory(place.tags);
-return selected==='all'||category.type===selected;
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(SHELL))
+      .then(() => self.skipWaiting())
+  );
 });
 
-counter.textContent=`${visible.length} de ${currentPlaces.length} puntos mostrados`;
-
-if(!visible.length){
-results.innerHTML='<div class="item">No hay puntos de esta categoría en la zona consultada. Prueba otro filtro o busca en otra zona.</div>';
-return;
-}
-
-visible.forEach(place=>{
-const name=getName(place.tags);
-const type=getType(place.tags);
-const category=getCategory(place.tags);
-
-const marker=L.marker([place.lat,place.lon]).bindPopup(
-`<strong>${escapeHTML(name)}</strong><br>${escapeHTML(type)}<br>${escapeHTML(category.label)}`
-);
-
-marker.addTo(markers);
-
-const card=document.createElement('article');
-card.className='item';
-
-card.innerHTML=`
-<h3>${escapeHTML(name)}</h3>
-<div class="meta">
-${escapeHTML(type)}<br>
-${escapeHTML(category.description)}<br>
-${place.lat.toFixed(5)}, ${place.lon.toFixed(5)}
-</div>
-<span class="tag ${category.type}">
-${escapeHTML(category.label)}
-</span><br>
-<a target="_blank" rel="noopener"
-href="https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=18/${place.lat}/${place.lon}">
-Ver en OpenStreetMap ↗
-</a>`;
-
-results.appendChild(card);
-});
-}
-
-filter.addEventListener('change',renderPlaces);
-
-async function requestServer(url,query){
-const controller=new AbortController();
-const timeout=setTimeout(()=>controller.abort(),18000);
-
-try{
-const response=await fetch(url,{
-method:'POST',
-headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
-body:'data='+encodeURIComponent(query),
-signal:controller.signal
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key.startsWith('wfi-shell-') && key !== CACHE)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
 });
 
-if(!response.ok)throw new Error('HTTP '+response.status);
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
 
-const data=await response.json();
-
-if(!data||!Array.isArray(data.elements)){
-throw new Error('Respuesta no válida');
-}
-
-return data;
-}finally{
-clearTimeout(timeout);
-}
-}
-
-async function searchArea(){
-if(isSearching)return;
-
-const bounds=map.getBounds();
-const south=bounds.getSouth();
-const west=bounds.getWest();
-const north=bounds.getNorth();
-const east=bounds.getEast();
-
-if(Math.abs(north-south)>1.2||Math.abs(east-west)>1.2){
-setStatus('Acerca el mapa para buscar en un área más pequeña.');
-return;
-}
-
-if(Date.now()<cooldownUntil){
-setStatus('El servicio pidió una pausa. Espera antes de buscar.');
-return;
-}
-
-if(Date.now()-lastSearch<8000){
-setStatus('Espera unos segundos antes de buscar otra vez.');
-return;
-}
-
-lastSearch=Date.now();
-isSearching=true;
-searchBtn.disabled=true;
-setStatus('Buscando puntos Wi-Fi…');
-
-currentPlaces=[];
-renderPlaces();
-
-const bbox=`${south},${west},${north},${east}`;
-
-const query=`
-[out:json][timeout:18];
-(
-nwr["internet_access"~"wlan|yes|free|customers"](${bbox});
-nwr["wifi"~"yes|free|customers"](${bbox});
-);
-out center tags;
-`;
-
-let data=null;
-let successfulServer='';
-const errors=[];
-
-try{
-for(const server of servers){
-const host=new URL(server).hostname;
-setStatus('Consultando servidor: '+host);
-
-try{
-data=await requestServer(server,query);
-successfulServer=host;
-break;
-}catch(error){
-const message=error.name==='AbortError'?'tiempo agotado':error.message;
-errors.push(host+': '+message);
-
-if(String(error.message).includes('429')){
-cooldownUntil=Date.now()+30000;
-}
-}
-}
-
-if(!data){
-results.innerHTML='<div class="item">No fue posible consultar los servidores disponibles. Comprueba tu conexión e inténtalo más tarde.</div>';
-setStatus('No respondió ningún servidor. '+errors.join(' · '));
-return;
-}
-
-const seen=new Set();
-
-currentPlaces=(data.elements||[]).map(element=>{
-const lat=element.lat??element.center?.lat;
-const lon=element.lon??element.center?.lon;
-
-if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
-
-const tags=element.tags||{};
-const key=`${lat.toFixed(5)},${lon.toFixed(5)}`;
-
-if(seen.has(key))return null;
-seen.add(key);
-
-return{lat,lon,tags};
-}).filter(Boolean);
-
-renderPlaces();
-
-setStatus(`Búsqueda terminada: ${currentPlaces.length} punto(s). Servidor: ${successfulServer}.`);
-
-}catch(error){
-results.innerHTML='<div class="item">Ocurrió un error al procesar los datos.</div>';
-setStatus('Error: '+error.message);
-}finally{
-isSearching=false;
-searchBtn.disabled=false;
-}
-}
-
-locateBtn.addEventListener('click',()=>{
-if(!navigator.geolocation){
-setStatus('Este navegador no permite obtener ubicación.');
-return;
-}
-
-locateBtn.disabled=true;
-setStatus('Solicitando permiso de ubicación…');
-
-navigator.geolocation.getCurrentPosition(
-position=>{
-map.setView([position.coords.latitude,position.coords.longitude],15);
-locateBtn.disabled=false;
-setStatus('Ubicación centrada. Buscando puntos cercanos…');
-searchArea();
-},
-error=>{
-locateBtn.disabled=false;
-setStatus('No se pudo obtener ubicación: '+error.message);
-},
-{enableHighAccuracy:true,timeout:15000,maximumAge:60000}
-);
+  if (
+    url.origin === self.location.origin &&
+    event.request.method === 'GET'
+  ) {
+    if (url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
+      event.respondWith(
+        fetch(event.request)
+          .then(response => {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(event.request, copy));
+            return response;
+          })
+          .catch(() => caches.match(event.request))
+      );
+    } else {
+      event.respondWith(
+        caches.match(event.request)
+          .then(cached => cached || fetch(event.request))
+      );
+    }
+  }
 });
-
-searchBtn.addEventListener('click',searchArea);
-
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
-window.addEventListener('load',()=>{
-navigator.serviceWorker.register('./sw.js?v=3').catch(()=>{});
-});
-}
-})();
-</script>
-</body>
-</html>
