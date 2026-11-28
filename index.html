@@ -1,54 +1,499 @@
 
-const CACHE = 'wfi-shell-v4';
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>WORLD FREE INTERNET</title>
 
-const SHELL = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon.svg'
-];
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(SHELL))
-      .then(() => self.skipWaiting())
-  );
-});
+  <style>
+    * { box-sizing: border-box; }
 
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(key => key.startsWith('wfi-shell-') && key !== CACHE)
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
-
-  if (
-    url.origin === self.location.origin &&
-    event.request.method === 'GET'
-  ) {
-    if (url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
-      event.respondWith(
-        fetch(event.request)
-          .then(response => {
-            const copy = response.clone();
-            caches.open(CACHE).then(cache => cache.put(event.request, copy));
-            return response;
-          })
-          .catch(() => caches.match(event.request))
-      );
-    } else {
-      event.respondWith(
-        caches.match(event.request)
-          .then(cached => cached || fetch(event.request))
-      );
+    body {
+      margin: 0;
+      background: #101827;
+      color: #f1f5f9;
+      font-family: Arial, sans-serif;
     }
-  }
-});
+
+    header {
+      padding: 20px 16px;
+      background: #172438;
+      border-bottom: 1px solid #29384d;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 21px;
+      letter-spacing: 1px;
+    }
+
+    header p {
+      margin: 7px 0 0;
+      color: #9caec4;
+      font-size: 13px;
+    }
+
+    main {
+      max-width: 850px;
+      margin: auto;
+      padding: 15px;
+    }
+
+    .panel {
+      background: #172438;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    button, select {
+      width: 100%;
+      padding: 13px;
+      border: 0;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-top: 9px;
+    }
+
+    button {
+      background: #16865b;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #30435d;
+    }
+
+    select {
+      background: #263950;
+      color: white;
+    }
+
+    #map {
+      height: 350px;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #263950;
+    }
+
+    #status {
+      font-size: 13px;
+      color: #b7c7da;
+      line-height: 1.5;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    #count {
+      font-size: 14px;
+      color: #a8cdbd;
+      margin-bottom: 10px;
+    }
+
+    .place {
+      background: #22334a;
+      padding: 13px;
+      border-radius: 9px;
+      margin-top: 9px;
+      cursor: pointer;
+    }
+
+    .place strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .place small {
+      color: #b5c4d6;
+      line-height: 1.5;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: #344b62;
+      margin-top: 7px;
+    }
+
+    .note {
+      font-size: 11px;
+      color: #8fa2b9;
+      line-height: 1.5;
+    }
+
+    a { color: #79baff; }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #8496aa;
+      font-size: 11px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>🌎 WORLD FREE INTERNET</h1>
+    <p>Encuentra puntos Wi-Fi registrados en el mapa.</p>
+  </header>
+
+  <main>
+    <section class="panel">
+      <button id="locate">📍 Usar mi ubicación</button>
+      <button id="search" class="secondary">🔎 Buscar Wi-Fi en esta zona</button>
+
+      <label for="filter" style="display:block;margin-top:16px;font-size:13px;">
+        Filtrar resultados
+      </label>
+
+      <select id="filter">
+        <option value="all">Mostrar todos</option>
+        <option value="free">Registrados como gratuitos</option>
+        <option value="unknown">Costo sin confirmar</option>
+        <option value="customers">Acceso para clientes</option>
+      </select>
+
+      <div id="status">Preparado. Puedes buscar en el mapa o compartir tu ubicación.</div>
+    </section>
+
+    <div id="map"></div>
+
+    <section class="panel" style="margin-top:14px;">
+      <div id="count">Todavía no hay resultados.</div>
+      <div id="results"></div>
+    </section>
+
+    <section class="panel">
+      <p class="note">
+        Los puntos provienen de OpenStreetMap. Que un punto aparezca
+        no garantiza que la red siga existiendo, funcione o sea gratuita.
+        Comprueba las condiciones en el establecimiento.
+      </p>
+      <p class="note">
+        Datos: © OpenStreetMap contributors.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    WORLD FREE INTERNET · Proyecto independiente
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    const map = L.map('map').setView([20.6409, -103.2933], 14);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const markers = L.layerGroup().addTo(map);
+
+    let places = [];
+    let lastSearch = 0;
+
+    const servers = [
+      'https://ovp.dresel.systems/api-na/interpreter',
+      'https://overpass.private.coffee/api/interpreter',
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+      'https://overpass-api.de/api/interpreter'
+    ];
+
+    const statusBox = document.getElementById('status');
+    const countBox = document.getElementById('count');
+    const resultsBox = document.getElementById('results');
+    const filterBox = document.getElementById('filter');
+
+    function getCategory(tags) {
+      const internet = String(tags.internet_access || '').toLowerCase();
+      const wifi = String(tags.wifi || '').toLowerCase();
+
+      const values = [internet, wifi];
+
+      if (values.includes('customers')) {
+        return {
+          type: 'customers',
+          label: 'Acceso para clientes'
+        };
+      }
+
+      if (
+        values.includes('free') &&
+        !values.includes('paid') &&
+        !values.includes('customers')
+      ) {
+        return {
+          type: 'free',
+          label: 'Registrado como gratuito'
+        };
+      }
+
+      return {
+        type: 'unknown',
+        label: 'Costo sin confirmar'
+      };
+    }
+
+    function getCoordinates(element) {
+      if (element.lat != null && element.lon != null) {
+        return {
+          lat: element.lat,
+          lon: element.lon
+        };
+      }
+
+      if (element.center) {
+        return {
+          lat: element.center.lat,
+          lon: element.center.lon
+        };
+      }
+
+      return null;
+    }
+
+    function makeQuery(lat, lon) {
+      return `
+        [out:json][timeout:20];
+        (
+          nwr(around:1800,${lat},${lon})["internet_access"];
+          nwr(around:1800,${lat},${lon})["wifi"];
+        );
+        out center tags;
+      `;
+    }
+
+    async function requestServer(server, query) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 22000);
+
+      try {
+        const response = await fetch(server, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+          },
+          body: 'data=' + encodeURIComponent(query),
+          signal: controller.signal
+        });
+
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+
+        return await response.json();
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    async function searchWiFi() {
+      const now = Date.now();
+
+      if (now - lastSearch < 8000) {
+        statusBox.textContent =
+          'Espera unos segundos antes de realizar otra búsqueda.';
+        return;
+      }
+
+      lastSearch = now;
+
+      const center = map.getCenter();
+      const query = makeQuery(center.lat, center.lng);
+
+      statusBox.textContent = 'Buscando puntos Wi-Fi...';
+      resultsBox.innerHTML = '';
+      countBox.textContent = 'Consultando servidores...';
+
+      const errors = [];
+
+      for (const server of servers) {
+        try {
+          statusBox.textContent =
+            'Consultando: ' + new URL(server).hostname;
+
+          const data = await requestServer(server, query);
+
+          if (!data || !Array.isArray(data.elements)) {
+            throw new Error('Respuesta no válida');
+          }
+
+          places = [];
+          const seen = new Set();
+
+          for (const element of data.elements) {
+            const coordinates = getCoordinates(element);
+            if (!coordinates) continue;
+
+            const tags = element.tags || {};
+            const category = getCategory(tags);
+
+            const key =
+              coordinates.lat.toFixed(5) + ',' +
+              coordinates.lon.toFixed(5);
+
+            if (seen.has(key)) continue;
+            seen.add(key);
+
+            places.push({
+              lat: coordinates.lat,
+              lon: coordinates.lon,
+              name: tags.name || tags.operator || 'Punto Wi-Fi sin nombre',
+              category: category.type,
+              label: category.label,
+              tags: tags
+            });
+          }
+
+          renderPlaces();
+
+          statusBox.textContent =
+            'Búsqueda completada. Servidor: ' +
+            new URL(server).hostname;
+
+          return;
+
+        } catch (error) {
+          errors.push(
+            new URL(server).hostname + ': ' +
+            (error.name === 'AbortError'
+              ? 'tiempo de espera agotado'
+              : error.message)
+          );
+        }
+      }
+
+      places = [];
+      renderPlaces();
+
+      statusBox.textContent =
+        'No respondió ningún servidor. ' + errors.join(' · ');
+
+      countBox.textContent =
+        'No se pudieron obtener resultados. Inténtalo más tarde.';
+    }
+
+    function renderPlaces() {
+      markers.clearLayers();
+      resultsBox.innerHTML = '';
+
+      const selected = filterBox.value;
+
+      const visible = places.filter(place => {
+        return selected === 'all' || place.category === selected;
+      });
+
+      countBox.textContent =
+        visible.length + ' puntos encontrados · ' +
+        places.length + ' en total';
+
+      if (visible.length === 0) {
+        resultsBox.textContent =
+          'No hay puntos registrados con este filtro en la zona consultada.';
+        return;
+      }
+
+      visible.forEach(place => {
+        const marker = L.marker([place.lat, place.lon]);
+
+        marker.bindPopup(
+          '<strong>' + escapeHTML(place.name) + '</strong><br>' +
+          escapeHTML(place.label)
+        );
+
+        marker.addTo(markers);
+
+        const item = document.createElement('div');
+        item.className = 'place';
+
+        const title = document.createElement('strong');
+        title.textContent = place.name;
+
+        const detail = document.createElement('small');
+        detail.textContent = place.label;
+
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.textContent = 'Ver ubicación';
+
+        item.append(title, detail, document.createElement('br'), tag);
+
+        item.addEventListener('click', () => {
+          map.setView([place.lat, place.lon], 18);
+          marker.openPopup();
+        });
+
+        resultsBox.appendChild(item);
+      });
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+    }
+
+    document.getElementById('search').addEventListener(
+      'click',
+      searchWiFi
+    );
+
+    filterBox.addEventListener('change', renderPlaces);
+
+    document.getElementById('locate').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        statusBox.textContent =
+          'Tu navegador no permite obtener la ubicación.';
+        return;
+      }
+
+      statusBox.textContent = 'Obteniendo tu ubicación...';
+
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+
+          map.setView([lat, lon], 16);
+          statusBox.textContent =
+            'Ubicación encontrada. Ahora busca Wi-Fi en esta zona.';
+          searchWiFi();
+        },
+        error => {
+          statusBox.textContent =
+            'No se pudo obtener la ubicación. Revisa los permisos del navegador.';
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 60000
+        }
+      );
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js?v=4')
+          .catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
