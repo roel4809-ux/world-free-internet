@@ -269,8 +269,8 @@
       return `
         [out:json][timeout:20];
         (
-          nwr(around:1800,${lat},${lon})["internet_access"];
-          nwr(around:1800,${lat},${lon})["wifi"];
+          nwr(around:5000,${lat},${lon})["internet_access"];
+          nwr(around:5000,${lat},${lon})["wifi"];
         );
         out center tags;
       `;
